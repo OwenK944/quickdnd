@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuickDnD Engine v1.82</title>
+  <!-- Importing a futuristic font from Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Global Styles */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      font-family: 'Orbitron', sans-serif;
+      background: #111;
+      color: white;
+      animation: fadeIn 0.8s ease-out;
+    }
+    @keyframes fadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    
+    /* Welcome Screen Styles */
+    #welcome-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      animation: fadeIn 1s ease-out;
+    }
+    #welcome-screen .welcome-container {
+      text-align: center;
+      background: rgba(0,0,0,0.7);
+      padding: 40px;
+      max-width: 400px;
+      border-radius: 10px;
+      transition: transform 0.5s, opacity 0.5s;
+    }
+    #welcome-screen h1 {
+      margin-bottom: 20px;
+      font-size: 36px;
+      color: #fff;
+    }
+    /* Brief overview text */
+    #welcome-screen p {
+      font-size: 18px;
+      margin-bottom: 30px;
+      color: #ddd;
+    }
+    /* Button Styling for Welcome Screen */
+    #welcome-screen button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: box-shadow 0.3s ease;
+    }
+    #new-adventure-btn {
+      background: #222;
+      color: #fff;
+      /* Continuous smooth glow cycling */
+      animation: glowCycle 5s linear infinite;
+    }
+    @keyframes glowCycle {
+      0% { box-shadow: 0 0 15px #ff0000; }
+      14% { box-shadow: 0 0 15px #ff7f00; }
+      28% { box-shadow: 0 0 15px #ffff00; }
+      42% { box-shadow: 0 0 15px #00ff00; }
+      57% { box-shadow: 0 0 15px #0000ff; }
+      71% { box-shadow: 0 0 15px #4b0082; }
+      85% { box-shadow: 0 0 15px #9400d3; }
+      100% { box-shadow: 0 0 15px #ff0000; }
+    }
+    #load-adventure-btn {
+      background: #444;
+      color: #fff;
+    }
+    
+    /* Exit Animations: Cool wipe and slide/fade */
+    @keyframes coolWipe {
+      0% { clip-path: inset(0 0 0 0); }
+      100% { clip-path: inset(0 100% 0 0); }
+    }
+    @keyframes slideFade {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-50px); }
+    }
+    .exit-screen {
+      animation: coolWipe 1s forwards;
+    }
+    .exit-box {
+      animation: slideFade 1s forwards;
+    }
+    
+    /* Top Bar */
+    #top-bar {
+      display: flex;
+      background: #333;
+      padding: 5px;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    /* Only New Map remains here now */
+    
+    /* Main Content */
+    #main-content {
+      flex: 1;
+      display: flex;
+    }
+    #map-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.3s ease;
+    }
+    #map-container:hover {
+      box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+    #map-background {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    .sprite {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px;
+      z-index: 1;
+      cursor: move;
+      user-select: none;
+      transition: transform 0.1s ease-out;
+    }
+    .sprite-emoji {
+      font-size: 96px;
+      line-height: 1;
+      text-shadow: 0 0 4px rgba(255, 255, 255, 0.2);
+      transform-origin: center center;
+    }
+    .sprite-label {
+      font-size: 12px;
+      color: white;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-top: 2px;
+      box-shadow: 0 0 4px rgba(255, 255, 255, 0.1);
+    }
+    
+    /* Sidebar Styles */
+    #sidebar {
+      width: 240px;
+      background: #222;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: -2px 0 6px rgba(0,0,0,0.6);
+    }
+    #sprite-search {
+      padding: 5px;
+      border: none;
+      border-radius: 4px;
+    }
+    #sprite-search:focus {
+      outline: 2px solid #666;
+    }
+    #sprite-list {
+      overflow-y: auto;
+      max-height: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .shop-item {
+      background: #333;
+      padding: 5px;
+      border-radius: 3px;
+      cursor: grab;
+      text-align: center;
+      transition: background 0.3s, box-shadow 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .shop-item:hover {
+      background: #444;
+      box-shadow: 0 0 6px rgba(0, 255, 0, 0.3);
+    }
+    .shop-item img {
+      max-width: 40px;
+      max-height: 40px;
+      pointer-events: none;
+    }
+    #shop {
+      background: #333;
+      padding: 5px;
+      border-radius: 5px;
+      transition: box-shadow 0.3s;
+    }
+    #shop:hover {
+      box-shadow: 0 0 8px rgba(0,255,0,0.4);
+    }
+    .shop-entry {
+      background: #222;
+      margin-bottom: 5px;
+      padding: 5px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.3s;
+    }
+    .shop-entry:hover {
+      background: #2a2a2a;
+    }
+    .shop-entry span {
+      margin-right: 6px;
+    }
+    /* Sidebar Buttons Container */
+    #sidebar-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    /* Uniform Sidebar Button Styling */
+    .sidebar-btn {
+      background: #444;
+      color: white;
+      border: none;
+      padding: 10px;
+      cursor: pointer;
+      border-radius: 4px;
+      width: 100%;
+      font-size: 16px;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .sidebar-btn:hover {
+      background: #666;
+      box-shadow: 0 0 8px rgba(255,255,255,0.4);
+    }
+    
+    /* Bottom Bar & Player Add Button */
+    #bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #222;
+      padding: 5px;
+      border-top: 2px solid #333;
+      align-items: center;
+    }
+    #player-stats {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      flex: 1;
+    }
+    .player-box {
+      border: 1px solid #555;
+      background: #111;
+      padding: 5px;
+      width: 200px;
+      transition: box-shadow 0.3s;
+    }
+    .player-box:hover {
+      box-shadow: 0 0 6px rgba(255,255,0,0.3);
+    }
+    .player-box input {
+      width: 100%;
+      margin-bottom: 4px;
+      padding: 2px;
+      background: #222;
+      color: white;
+      border: none;
+      border-radius: 3px;
+    }
+    .player-box input:focus {
+      outline: 2px solid #666;
+    }
+    .player-inventory {
+      margin-top: 5px;
+      border: 1px solid #333;
+      padding: 5px;
+      border-radius: 3px;
+      background: #222;
+      min-height: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .inventory-item {
+      padding: 3px 6px;
+      background: #444;
+      border-radius: 3px;
+      cursor: grab;
+    }
+    .inventory-item:hover {
+      background: #555;
+    }
+    
+    /* Background Picker */
+    #background-picker-container {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      padding: 5px;
+      gap: 5px;
+      z-index: 2;
+      flex-wrap: wrap;
+    }
+    #background-picker {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .bg-thumb {
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      border: 2px solid white;
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    .bg-thumb:hover {
+      transform: scale(1.1);
+    }
+    .bg-upload-button {
+      font-size: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid white;
+      background: #444;
+      cursor: pointer;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .bg-upload-button:hover {
+      background: #666;
+      box-shadow: 0 0 8px rgba(255,255,255,0.4);
+    }
+    button {
+      background: #444;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    button:hover {
+      background: #666;
+      box-shadow: 0 0 8px rgba(255,255,255,0.4);
+    }
+    #wheel-result {
+      position: absolute;
+      bottom: 80px;
+      right: 20px;
+      background: #222;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #555;
+      display: none;
+      z-index: 3;
+      transition: opacity 0.6s ease;
+    }
+    #map-tabs button {
+      position: relative;
+    }
+    #map-tabs button:hover {
+      box-shadow: 0 0 6px rgba(255,255,255,0.4);
+    }
+    .resize-handle {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #ccc;
+      border-radius: 50%;
+      bottom: -8px;
+      right: -8px;
+      border: 2px solid #111;
+      cursor: se-resize;
+      box-shadow: 0 0 3px rgba(0,0,0,0.5);
+      transition: background 0.3s;
+    }
+    .sprite:hover .resize-handle {
+      background: #eee;
+    }
+    
+    /* Modals */
+    .modal {
+      position: fixed;
+      top: 0; 
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      display: none; 
+      justify-content: center; 
+      align-items: center;
+      z-index: 9999;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: #222;
+      border: 2px solid #444;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      width: 320px;
+      max-width: 90%;
+    }
+    .modal-content h3 {
+      margin-top: 0;
+    }
+    .modal-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: none;
+      color: #fff;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .modal-close:hover {
+      color: #ccc;
+    }
+    #map-rename-modal .modal-content, #message-modal .modal-content {
+      width: 360px;
+    }
+    #help-modal .modal-content {
+      width: 600px;
+      max-height: 80%;
+      overflow-y: auto;
+      text-align: left;
+    }
+    #help-text h2, #help-text h3, #help-text h4 {
+      margin-top: 1em;
+    }
+    #help-text p {
+      line-height:1.4em;
+      margin:0 0 1em 0;
+    }
+    #help-search {
+      width: 100%;
+      margin-bottom: 8px;
+      padding: 5px;
+      background:#333;
+      border:1px solid #555;
+      color:#fff;
+      border-radius:4px;
+    }
+    mark {
+      background:#ffea00;
+      color:#000;
+    }
+    
+    /* Player Add Button in Bottom Bar */
+    .player-add-btn {
+      background: #444;
+      color: white;
+      border: none;
+      padding: 15px;
+      font-size: 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .player-add-btn:hover {
+      background: #666;
+      box-shadow: 0 0 8px rgba(255,255,255,0.4);
+    }
+  </style>
+</head>
+<body>
+  <!-- Welcome Screen -->
+  <div id="welcome-screen">
+    <div class="welcome-container">
+      <h1>QuickDnD Engine</h1>
+      <p>
+        Welcome to QuickDnD Engine – create custom maps, manage players and items, and embark on epic adventures.
+      </p>
+      <button id="new-adventure-btn">New Adventure</button>
+      <button id="load-adventure-btn">Load Adventure</button>
+      <input type="file" id="welcome-load-file" accept=".txt,.json" style="display:none" />
+    </div>
+  </div>
+
+  <!-- Top Bar (Now only contains New Map) -->
+  <div id="top-bar">
+    <div id="map-tabs"></div>
+    <button onclick="addMap()">➕ New Map</button>
+  </div>
+
+  <!-- Main Application -->
+  <div id="main-content">
+    <div id="map-container" ondragover="event.preventDefault()" ondrop="onMapDrop(event)">
+      <div id="map-background"></div>
+      <div id="background-picker-container">
+        <div id="background-picker"></div>
+        <button class="bg-upload-button" onclick="document.getElementById('bg-upload-file').click()">+</button>
+        <input type="file" id="bg-upload-file" accept="image/*" style="display:none" onchange="handleBackgroundUpload(event)">
+      </div>
+      <div id="wheel-result"></div>
+    </div>
+    <div id="sidebar">
+      <input id="sprite-search" placeholder="Search..." oninput="filterSprites()">
+      <div id="sprite-list"></div>
+      <button onclick="openUploadModal()">📁 Upload Custom Sprite</button>
+      <div id="shop">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Shop</strong>
+          <button onclick="refreshShop()">🔄</button>
+        </div>
+        <div id="shop-items"></div>
+      </div>
+      <!-- Sidebar Buttons: Save, Load, Help, About, Discord, Spin -->
+      <div id="sidebar-buttons">
+        <button class="sidebar-btn" onclick="saveGame()">💾 Save</button>
+        <button class="sidebar-btn" onclick="document.getElementById('load-file').click()">📂 Load</button>
+        <button class="sidebar-btn" onclick="openHelpModal()">❓ Help</button>
+        <button class="sidebar-btn" onclick="openAboutModal()">ℹ️ About</button>
+        <button class="sidebar-btn" onclick="openDiscordLink()">💬 Discord</button>
+        <button class="sidebar-btn" onclick="spinWheel()">🎡 Spin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Bar with Player Stats and Add Player Button -->
+  <div id="bottom-bar">
+    <div id="player-stats"></div>
+    <button class="player-add-btn" onclick="addPlayer()">➕ Add Player</button>
+  </div>
+  <!-- Hidden File Input for Loading Game -->
+  <input type="file" id="load-file" accept=".txt,.json" style="display:none" onchange="loadGame(event)">
+
+  <!-- Modals -->
+  <div id="upload-modal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeUploadModal()">×</button>
+      <h3>Upload Custom Sprite</h3>
+      <input type="text" id="custom-title" placeholder="Title..." style="width:100%; margin-bottom:8px;">
+      <input type="file" id="custom-file" accept="image/*" style="margin-bottom:8px;">
+      <button onclick="confirmCustomSprite()">Save</button>
+    </div>
+  </div>
+
+  <div id="shop-modal" class="modal">
+    <div class="modal-content" id="shop-modal-content">
+      <button class="modal-close" onclick="closeShopModal()">×</button>
+      <h3>Add <span id="shop-item-emoji"></span> <span id="shop-item-name"></span> to Inventory</h3>
+      <select id="player-select" style="width:100%;"></select>
+      <div id="no-players-message" style="display:none; margin:10px 0; color:#ccc;">No players to add to!</div>
+      <button onclick="confirmShopItem()">Add</button>
+    </div>
+  </div>
+
+  <div id="help-modal" class="modal">
+    <div class="modal-content" id="help-modal-content">
+      <button class="modal-close" onclick="closeHelpModal()">×</button>
+      <input id="help-search" placeholder="Type to search..." oninput="helpSearch()">
+      <div id="help-text"></div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div id="about-modal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeAboutModal()">×</button>
+      <h3>About QuickDnD Engine</h3>
+      <p>Version: v1.82</p>
+      <p>Developed by the QuickDnD Team.</p>
+    </div>
+  </div>
+
+  <div id="map-rename-modal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeRenameModal()">×</button>
+      <h3>Rename Map</h3>
+      <input type="text" id="map-rename-input" style="width:100%; margin-bottom:8px;">
+      <button onclick="confirmMapRename()">Rename</button>
+    </div>
+  </div>
+
+  <div id="message-modal" class="modal">
+    <div class="modal-content" id="message-modal-content">
+      <button class="modal-close" onclick="closeMessageModal()">×</button>
+      <h3 id="message-modal-title">Message</h3>
+      <p id="message-modal-body"></p>
+      <button onclick="closeMessageModal()">OK</button>
+    </div>
+  </div>
+
+  <script>
+    /****************************************************************
+     * GLOBAL STATE & EXISTING FUNCTIONS
+     ****************************************************************/
+    let maps = [
+      { 
+        name: "Map 1", 
+        background: "linear-gradient(to bottom, #111, #000)",
+        sprites: []
+      }
+    ];
+    let currentMap = 0;
+    const spinOutcomes = [
+      ...Array(1).fill('Critical Success'),
+      ...Array(3).fill('Success'),
+      ...Array(5).fill('Barely Succeeded'),
+      ...Array(5).fill('Almost Made It'),
+      ...Array(3).fill('Failure'),
+      ...Array(1).fill('Catastrophic Failure')
+    ];
+    const shopPool = [
+      ['📦', 'Crate'], ['🧪', 'Potion'], ['🛡', 'Shield'], ['🗡', 'Sword'], ['📜', 'Scroll'],
+      ['💎', 'Gem'], ['🪙', 'Gold Coin'], ['🪵', 'Log'], ['🔥', 'Fire'], ['🎯', 'Target'],
+      ['🍎','Apple'], ['🍗','Drumstick'], ['📖','Book'], ['🧺','Basket'], ['🛎','Bell'],
+      ['⚔️','Great Sword'], ['🪄','Magic Wand'], ['🔦','Lantern'], ['🦴','Bone'], ['🔑','Key'],
+      ['📌','Pin'], ['🚩','Flag'], ['💊','Pill'], ['🪣','Bucket'], ['🔮','Crystal Ball']
+    ];
+    // Updated Backgrounds: Removed Rainbow, added new detailed ones
+    let backgrounds = [
+      { name: 'Overgrown Grass', style: 'repeating-linear-gradient(45deg, #2e7d32 0, #2e7d32 20px, #388e3c 20px, #388e3c 40px, #2e7d32 40px, #2e7d32 60px)' },
+      { name: 'Rough Dirt', style: 'repeating-linear-gradient(45deg, #7b4f29 0px, #7b4f29 15px, #6e3f1a 15px, #6e3f1a 30px)' },
+      { name: 'Rocky Stone', style: 'repeating-linear-gradient(45deg, #555 0px, #555 15px, #444 15px, #444 30px)' },
+      { name: 'Desert Sand', style: 'repeating-linear-gradient(45deg, #c2b280 0px, #c2b280 20px, #b2a170 20px, #b2a170 40px)' },
+      { name: 'Deep Ocean', style: 'repeating-linear-gradient(45deg, #1e90ff 0px, #1e90ff 20px, #187bcd 20px, #187bcd 40px)' },
+      { name: 'Vibrant Sunset', style: 'linear-gradient(to right, #ff7e5f, #feb47b)' },
+      { name: 'Starry Night', style: 'linear-gradient(to bottom, #141e30, #243b55)' },
+      { name: 'Wooden Planks', style: 'repeating-linear-gradient(45deg, #8B5A2B 0px, #8B5A2B 15px, #6e3f1a 15px, #6e3f1a 30px)' },
+      { name: 'Frozen Wasteland', style: 'repeating-linear-gradient(45deg, #e0f7fa 0px, #e0f7fa 15px, #cdeffc 15px, #cdeffc 30px)' },
+      { name: 'Molten Lava', style: 'linear-gradient(to bottom, #ff512f, #dd2476)' },
+      { name: 'Pink Sunrise', style: 'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)' },
+      { name: 'Purple Dream', style: 'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)' },
+      { name: 'Emerald Isle', style: 'linear-gradient(to top, #96fbc4 0%, #f9f586 100%)' },
+      { name: 'Grass Field', style: 'repeating-linear-gradient(45deg, #4CAF50, #4CAF50 10px, #2E7D32 10px, #2E7D32 20px)' },
+      { name: 'Misty Mountains', style: 'linear-gradient(to bottom, #757F9A, #D7DDE8)' }
+    ];
+    let spriteData = [
+      ['🗡', 'Sword'], ['🛡', 'Shield'], ['💰', 'Gold'], ['🏠', 'House'], ['🌳', 'Tree'],
+      ['🌲', 'Pine'], ['👹', 'Enemy'], ['🧙', 'Wizard'], ['🐉', 'Dragon'], ['🚪', 'Door'],
+      ['🪵', 'Log'], ['🧱', 'Wall'], ['🔥', 'Fire'], ['🪙', 'Coin'], ['⛺', 'Tent'],
+      ['🪓', 'Axe'], ['🪞', 'Mirror'], ['💎', 'Gem'], ['📦', 'Crate'], ['🛏️', 'Bed'],
+      ['🪤', 'Trap'], ['🎯', 'Target'], ['🧊', 'Ice Block'], ['⚙️', 'Gear'], ['⛓', 'Chains'],
+      ['🧪', 'Potion'], ['🕳', 'Hole'], ['📜', 'Scroll'], ['🛒', 'Cart'], ['🦴', 'Bone'],
+      ['🏃', 'Adventurer'], ['🧍‍♂️', 'Traveler'], ['🧟', 'Zombie'], ['🧛', 'Vampire'],
+      ['🧞', 'Genie'], ['🦹', 'Villain'], ['🏞️', 'Mountain'], ['🌊', 'River'], ['🏜️', 'Desert'],
+      ['🪨', 'Rock'], ['🌋', 'Volcano'], ['🌁', 'Bridge'], ['⛰️', 'Cliff'], ['🏝️', 'Island']
+    ];
+    window.players = {};
+    let playerCount = 0;
+    let shopModalItem = null;
+    let renameMapIndex = -1;
+    let rawHelpText = `
+<h2>Map Game Engine Help</h2>
+<p>
+This engine is designed for a DnD-like map experience, letting you manage maps, players, items, backgrounds, and more.
+</p>
+<hr>
+<h3>Map Tabs</h3>
+<p>
+• Click a map tab to switch maps.<br>
+• Right-click a map tab to delete it (except the last one).<br>
+• Double-click a map tab to rename it.
+</p>
+<hr>
+<h3>Sprites & Drag/Drop</h3>
+<p>
+• Drag sprites from the sidebar onto the map.<br>
+• Right-click a placed sprite to delete it.<br>
+• Use the handle on the bottom-right of a sprite to resize it.
+</p>
+<hr>
+<h3>Players & Inventory</h3>
+<p>
+• Use the Add Player button in the bottom bar to create a player.<br>
+• Manage HP, Gold, and inventory in each player box.
+</p>
+<hr>
+<h3>Shop & Gold</h3>
+<p>
+• Refresh the shop for random items.<br>
+• Purchase items to add them to a player's inventory.
+</p>
+<hr>
+<h3>Backgrounds</h3>
+<p>
+• Select a background thumbnail to change the map’s background.<br>
+• Upload a custom background image.
+</p>
+<hr>
+<h3>Spin Wheel</h3>
+<p>
+• Spin for a random outcome ranging from Critical Success to Catastrophic Failure.
+</p>
+<hr>
+<h3>Custom Sprites</h3>
+<p>
+• Upload your own sprites which then appear in the sidebar.
+</p>
+<hr>
+<h3>Save/Load</h3>
+<p>
+• Save Game downloads your session data as JSON.<br>
+• Load Game restores your previous session.
+</p>
+<hr>
+<h3>Modals</h3>
+<p>
+• All dialogs are custom modals instead of browser prompts.
+</p>
+`;
+
+    /****************************************************************
+     * MODAL UTILS
+     ****************************************************************/
+    function showModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+    function hideModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+    function showMessage(title, body) {
+      document.getElementById('message-modal-title').textContent = title;
+      document.getElementById('message-modal-body').innerHTML = body;
+      showModal('message-modal');
+    }
+    function closeMessageModal() {
+      hideModal('message-modal');
+    }
+
+    /****************************************************************
+     * TABS: ADD, SWITCH, RENAME, DELETE
+     ****************************************************************/
+    function updateTabs() {
+      const bar = document.getElementById('map-tabs');
+      bar.innerHTML = '';
+      maps.forEach((mapData, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = mapData.name || `Map ${i+1}`;
+        btn.onclick = () => switchMap(i);
+        btn.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          if (maps.length === 1) {
+            showMessage('Cannot Delete', 'You cannot delete the last map.');
+            return;
+          }
+          maps.splice(i, 1);
+          if (currentMap >= maps.length) currentMap = maps.length - 1;
+          updateTabs();
+          switchMap(currentMap);
+        });
+        btn.addEventListener('dblclick', e => {
+          renameMapIndex = i;
+          document.getElementById('map-rename-input').value = mapData.name || `Map ${i+1}`;
+          showModal('map-rename-modal');
+        });
+        bar.appendChild(btn);
+      });
+    }
+    function switchMap(i) {
+      currentMap = i;
+      document.getElementById('map-background').style.background = maps[currentMap].background || 'linear-gradient(to bottom, #111, #000)';
+      renderSprites();
+    }
+    function addMap() {
+      maps.push({
+        name: `Map ${maps.length+1}`,
+        background: backgrounds[0].style, 
+        sprites: []
+      });
+      updateTabs();
+    }
+    function closeRenameModal() {
+      hideModal('map-rename-modal');
+    }
+    function confirmMapRename() {
+      const val = document.getElementById('map-rename-input').value.trim();
+      if (!val) {
+        showMessage('Error', 'Map name cannot be empty.');
+        return;
+      }
+      maps[renameMapIndex].name = val;
+      closeRenameModal();
+      updateTabs();
+    }
+
+    /****************************************************************
+     * MAP SPRITES
+     ****************************************************************/
+    function renderSprites() {
+      const cont = document.getElementById('map-container');
+      cont.querySelectorAll('.sprite').forEach(s => s.remove());
+      maps[currentMap].sprites.forEach(sp => cont.appendChild(sp));
+    }
+    function onMapDrop(e) {
+      e.preventDefault();
+      const dataStr = e.dataTransfer.getData('text/plain');
+      if (!dataStr) return;
+      const data = JSON.parse(dataStr);
+      if (data.fromInventory && data.itemName) {
+        const arr = getPlayerInventoryArray(data.fromInventory);
+        const idx = arr.indexOf(data.itemName);
+        if (idx >= 0) {
+          arr.splice(idx, 1);
+          renderPlayerInventory(data.fromInventory);
+        }
+        dropSprite(e, data.itemEmoji, data.itemLabel);
+      } else {
+        dropSprite(e, data.iconOrUrl, data.name);
+      }
+    }
+    function dropSprite(e, icon, label) {
+      const sp = document.createElement('div');
+      sp.className = 'sprite';
+      sp.style.left = e.offsetX + 'px';
+      sp.style.top = e.offsetY + 'px';
+      let content;
+      if (icon.startsWith('data:image')) {
+        content = document.createElement('img');
+        content.src = icon;
+        content.style.maxWidth = '96px';
+        content.style.maxHeight = '96px';
+        content.className = 'sprite-emoji';
+      } else {
+        content = document.createElement('div');
+        content.className = 'sprite-emoji';
+        content.textContent = icon;
+      }
+      const lbl = document.createElement('div');
+      lbl.className = 'sprite-label';
+      lbl.textContent = label;
+      sp.appendChild(content);
+      sp.appendChild(lbl);
+      enableDragging(sp);
+      maps[currentMap].sprites.push(sp);
+      document.getElementById('map-container').appendChild(sp);
+    }
+
+    /****************************************************************
+     * DRAG/RESIZE HANDLER
+     ****************************************************************/
+    function enableDragging(el) {
+      if (el.querySelector('.resize-handle')) return;
+      let offsetX, offsetY;
+      let isDragging = false;
+      const resizeHandle = document.createElement('div');
+      resizeHandle.className = 'resize-handle';
+      el.appendChild(resizeHandle);
+      let currentScale = 1.0;
+      let isResizing = false;
+      let startMouseX = 0;
+      resizeHandle.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        isResizing = true;
+        startMouseX = e.clientX;
+      });
+      document.addEventListener('mousemove', e => {
+        if (!isResizing) return;
+        const dx = e.clientX - startMouseX;
+        let newScale = currentScale + dx * 0.01;
+        newScale = Math.max(0.2, newScale);
+        const emojiEl = el.querySelector('.sprite-emoji');
+        emojiEl.style.transform = `scale(${newScale})`;
+      });
+      document.addEventListener('mouseup', e => {
+        if (isResizing) {
+          const dx = e.clientX - startMouseX;
+          let newScale = currentScale + dx * 0.01;
+          currentScale = Math.max(0.2, newScale);
+        }
+        isResizing = false;
+      });
+      el.addEventListener('mousedown', e => {
+        if (isResizing) return;
+        if (e.button === 2) return;
+        isDragging = true;
+        offsetX = e.offsetX;
+        offsetY = e.offsetY;
+      });
+      el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        el.remove();
+        maps[currentMap].sprites = maps[currentMap].sprites.filter(s => s !== el);
+      });
+      document.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const rect = document.getElementById('map-container').getBoundingClientRect();
+        el.style.left = e.clientX - rect.left - offsetX + 'px';
+        el.style.top = e.clientY - rect.top - offsetY + 'px';
+      });
+      document.addEventListener('mouseup', e => {
+        isDragging = false;
+      });
+    }
+
+    /****************************************************************
+     * BACKGROUND PICKER + UPLOAD
+     ****************************************************************/
+    function createBackgroundPicker() {
+      const cont = document.getElementById('background-picker');
+      cont.innerHTML = '';
+      backgrounds.forEach(bg => {
+        const thumb = document.createElement('div');
+        thumb.className = 'bg-thumb';
+        thumb.style.background = bg.style;
+        thumb.title = bg.name;
+        thumb.onclick = () => {
+          document.getElementById('map-background').style.background = bg.style;
+          maps[currentMap].background = bg.style;
+        };
+        cont.appendChild(thumb);
+      });
+    }
+    function handleBackgroundUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const dataURL = evt.target.result;
+        const customBG = {
+          name: `Custom BG ${backgrounds.length+1}`,
+          style: `url('${dataURL}') center/cover no-repeat`
+        };
+        backgrounds.push(customBG);
+        createBackgroundPicker();
+        document.getElementById('map-background').style.background = customBG.style;
+        maps[currentMap].background = customBG.style;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /****************************************************************
+     * SPRITE LIST & CUSTOM UPLOAD
+     ****************************************************************/
+    function populateSprites() {
+      const container = document.getElementById('sprite-list');
+      container.innerHTML = '';
+      spriteData.forEach(([iconOrUrl, name]) => {
+        const item = document.createElement('div');
+        item.className = 'shop-item';
+        item.draggable = true;
+        item.dataset.label = iconOrUrl;
+        item.dataset.name = name;
+        if (iconOrUrl.startsWith('data:image')) {
+          const img = document.createElement('img');
+          img.src = iconOrUrl;
+          img.draggable = false;
+          item.appendChild(img);
+          const spn = document.createElement('span');
+          spn.textContent = name;
+          item.appendChild(spn);
+        } else {
+          item.textContent = iconOrUrl + ' ' + name;
+        }
+        item.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', JSON.stringify({ iconOrUrl, name }));
+        });
+        container.appendChild(item);
+      });
+    }
+    function openUploadModal() {
+      showModal('upload-modal');
+    }
+    function closeUploadModal() {
+      hideModal('upload-modal');
+    }
+    function confirmCustomSprite() {
+      const title = document.getElementById('custom-title').value.trim();
+      const file = document.getElementById('custom-file').files[0];
+      if (!title || !file) {
+        showMessage('Error', 'Please provide a sprite title and file.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const dataURL = evt.target.result;
+        spriteData.push([dataURL, title]);
+        populateSprites();
+        closeUploadModal();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /****************************************************************
+     * SHOP
+     ****************************************************************/
+    function refreshShop() {
+      const container = document.getElementById('shop-items');
+      container.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const [emoji, name] = shopPool[Math.floor(Math.random() * shopPool.length)];
+        const cost = Math.floor(Math.random() * 20) + 5;
+        const row = document.createElement('div');
+        row.className = 'shop-entry';
+        row.dataset.cost = cost;
+        row.innerHTML = `
+          <span>${emoji} ${name} - ${cost}g</span>
+          <button onclick="openShopModal('${emoji}','${name}',${cost},this)">➕</button>
+        `;
+        container.appendChild(row);
+      }
+    }
+    function openShopModal(emoji, name, cost, buttonEl) {
+      shopModalItem = { emoji, name, cost, buttonEl };
+      document.getElementById('shop-item-emoji').textContent = emoji;
+      document.getElementById('shop-item-name').textContent = name;
+      const sel = document.getElementById('player-select');
+      sel.innerHTML = '';
+      const boxes = document.querySelectorAll('.player-box');
+      if (!boxes.length) {
+        sel.style.display = 'none';
+        document.getElementById('no-players-message').style.display = 'block';
+      } else {
+        sel.style.display = 'block';
+        document.getElementById('no-players-message').style.display = 'none';
+        boxes.forEach(box => {
+          const id = box.id.replace('box-', '');
+          const nm = document.getElementById(`${id}-name`).value;
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = nm;
+          sel.appendChild(opt);
+        });
+      }
+      showModal('shop-modal');
+    }
+    function closeShopModal() {
+      hideModal('shop-modal');
+      shopModalItem = null;
+    }
+    function confirmShopItem() {
+      const sel = document.getElementById('player-select');
+      if (sel.style.display === 'none') {
+        showMessage('No Players', 'No players available to buy an item!');
+        return;
+      }
+      const pid = sel.value;
+      if (!pid) {
+        showMessage('Choose Player', 'Please select a player from the dropdown.');
+        return;
+      }
+      const { emoji, name, cost, buttonEl } = shopModalItem;
+      const goldEl = document.getElementById(`${pid}-gold`);
+      let goldVal = parseInt(goldEl.value, 10);
+      if (goldVal < cost) {
+        showMessage('Not Enough Gold', 'You cannot afford this item.');
+        return;
+      }
+      goldVal -= cost;
+      goldEl.value = goldVal;
+      getPlayerInventoryArray(pid).push(`${emoji} ${name}`);
+      renderPlayerInventory(pid);
+      const row = buttonEl.closest('.shop-entry');
+      if (row) row.remove();
+      addShopRow();
+      closeShopModal();
+    }
+    function addShopRow() {
+      const [emoji, name] = shopPool[Math.floor(Math.random() * shopPool.length)];
+      const cost = Math.floor(Math.random() * 20) + 5;
+      const row = document.createElement('div');
+      row.className = 'shop-entry';
+      row.dataset.cost = cost;
+      row.innerHTML = `
+        <span>${emoji} ${name} - ${cost}g</span>
+        <button onclick="openShopModal('${emoji}','${name}',${cost},this)">➕</button>
+      `;
+      document.getElementById('shop-items').appendChild(row);
+    }
+
+    /****************************************************************
+     * PLAYERS
+     ****************************************************************/
+    function addPlayer() {
+      const stats = document.getElementById('player-stats');
+      const id = `player${playerCount++}`;
+      const colors = ['🔴', '🔵', '🟢', '🟣', '🟠', '🟡'];
+      const color = colors[(playerCount - 1) % colors.length];
+      let bgColor = '#111';
+      switch (color) {
+        case '🔴': bgColor = '#550000'; break;
+        case '🔵': bgColor = '#001144'; break;
+        case '🟢': bgColor = '#003300'; break;
+        case '🟣': bgColor = '#210033'; break;
+        case '🟠': bgColor = '#442200'; break;
+        case '🟡': bgColor = '#444400'; break;
+      }
+      window.players[id] = {
+        name: `Player ${playerCount}`,
+        hp: 100,
+        gold: 50,
+        inventory: []
+      };
+      const box = document.createElement('div');
+      box.className = 'player-box';
+      box.id = `box-${id}`;
+      box.style.backgroundColor = bgColor;
+      box.innerHTML = `
+        <input placeholder="Name" id="${id}-name" value="Player ${playerCount}"><br>
+        ❤️ <input type="number" id="${id}-hp" value="100"> HP<br>
+        💰 <input type="number" id="${id}-gold" value="50"> Gold<br>
+        <button onclick="spawnPawn('${id}','${color}')">➕ Pawn</button>
+        <div class="player-inventory" id="${id}-inventory"></div>
+      `;
+      stats.appendChild(box);
+    }
+    function getPlayerInventoryArray(pid) {
+      if (!window.players[pid]) {
+        window.players[pid] = { name: '?', hp: 100, gold: 50, inventory: [] };
+      }
+      return window.players[pid].inventory;
+    }
+    function renderPlayerInventory(pid) {
+      const box = document.getElementById(`${pid}-inventory`);
+      if (!box) return;
+      box.innerHTML = '';
+      const arr = window.players[pid].inventory;
+      arr.forEach((item, idx) => {
+        const span = document.createElement('span');
+        span.className = 'inventory-item';
+        span.textContent = item;
+        span.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          arr.splice(idx, 1);
+          renderPlayerInventory(pid);
+        });
+        span.draggable = true;
+        span.addEventListener('dragstart', e => {
+          const firstSpace = item.indexOf(' ');
+          if (firstSpace === -1) {
+            e.dataTransfer.setData('text/plain', JSON.stringify({
+              fromInventory: pid,
+              itemName: item,
+              itemEmoji: item,
+              itemLabel: item
+            }));
+          } else {
+            const em = item.slice(0, firstSpace);
+            const label = item.slice(firstSpace + 1);
+            e.dataTransfer.setData('text/plain', JSON.stringify({
+              fromInventory: pid,
+              itemName: item,
+              itemEmoji: em,
+              itemLabel: label
+            }));
+          }
+        });
+        box.appendChild(span);
+      });
+    }
+    function spawnPawn(pid, colorEmoji) {
+      const nm = document.getElementById(`${pid}-name`).value;
+      const ev = new MouseEvent('drop', {
+        clientX: 150 + Math.random() * 200,
+        clientY: 150 + Math.random() * 200,
+        bubbles: true
+      });
+      const rect = document.getElementById('map-container').getBoundingClientRect();
+      ev.offsetX = ev.clientX - rect.left;
+      ev.offsetY = ev.clientY - rect.top;
+      dropSprite(ev, colorEmoji, nm);
+    }
+
+    /****************************************************************
+     * SPIN WHEEL
+     ****************************************************************/
+    function spinWheel() {
+      const btn = document.querySelector('.sidebar-btn[onclick*="spinWheel"]');
+      btn.disabled = true;
+      const wheel = document.getElementById('wheel-result');
+      let index = 0; let cycles = 20;
+      const interval = setInterval(() => {
+        const result = spinOutcomes[Math.floor(Math.random() * spinOutcomes.length)];
+        wheel.textContent = `🎡 Spinning... ${result}`;
+        wheel.style.display = 'block';
+        index++;
+        if (index >= cycles) {
+          clearInterval(interval);
+          const finalResult = spinOutcomes[Math.floor(Math.random() * spinOutcomes.length)];
+          wheel.textContent = `🎯 Final Spin: ${finalResult}`;
+          setTimeout(() => {
+            wheel.style.display = 'none';
+            btn.disabled = false;
+          }, 6000);
+        }
+      }, 100);
+    }
+
+    /****************************************************************
+     * SEARCH
+     ****************************************************************/
+    function filterSprites() {
+      const val = document.getElementById('sprite-search').value.toLowerCase();
+      document.querySelectorAll('.shop-item').forEach(item => {
+        const nm = item.dataset.name.toLowerCase();
+        item.style.display = nm.includes(val) ? 'flex' : 'none';
+      });
+    }
+
+    /****************************************************************
+     * HELP MODAL
+     ****************************************************************/
+    function openHelpModal() {
+      document.getElementById('help-text').innerHTML = rawHelpText;
+      document.getElementById('help-search').value = '';
+      showModal('help-modal');
+    }
+    function closeHelpModal() {
+      hideModal('help-modal');
+    }
+    function helpSearch() {
+      let query = document.getElementById('help-search').value.trim();
+      const helpText = document.getElementById('help-text');
+      if (!query) {
+        helpText.innerHTML = rawHelpText;
+        return;
+      }
+      query = query.toLowerCase();
+      let html = rawHelpText;
+      const regex = new RegExp(query, 'gi');
+      html = html.replace(regex, match => `<mark>${match}</mark>`);
+      helpText.innerHTML = html;
+    }
+
+    /****************************************************************
+     * ABOUT MODAL
+     ****************************************************************/
+    function openAboutModal() {
+      showModal('about-modal');
+    }
+    function closeAboutModal() {
+      hideModal('about-modal');
+    }
+    function openDiscordLink() {
+      window.open('https://discord.gg/yourserver', '_blank');
+    }
+
+    /****************************************************************
+     * MAP RENAME MODAL
+     ****************************************************************/
+    function closeRenameModal() {
+      hideModal('map-rename-modal');
+    }
+    function confirmMapRename() {
+      const val = document.getElementById('map-rename-input').value.trim();
+      if (!val) {
+        showMessage('Error', 'Map name cannot be empty.');
+        return;
+      }
+      maps[renameMapIndex].name = val;
+      closeRenameModal();
+      updateTabs();
+    }
+
+    /****************************************************************
+     * SAVE / LOAD
+     ****************************************************************/
+    function gatherAllData() {
+      const savedMaps = maps.map(m => {
+        const spriteData = m.sprites.map(sp => {
+          const left = parseFloat(sp.style.left) || 0;
+          const top = parseFloat(sp.style.top) || 0;
+          const emojiEl = sp.querySelector('.sprite-emoji');
+          const labelEl = sp.querySelector('.sprite-label');
+          const transform = emojiEl.style.transform || 'scale(1)';
+          let scale = 1;
+          const match = transform.match(/scale\(([^)]+)\)/);
+          if (match) {
+            scale = parseFloat(match[1]);
+          }
+          let icon = '';
+          if (emojiEl.tagName === 'IMG') {
+            icon = emojiEl.src;
+          } else {
+            icon = emojiEl.textContent;
+          }
+          return {
+            x: left, y: top, scale,
+            icon,
+            label: labelEl.textContent
+          };
+        });
+        return {
+          name: m.name,
+          background: m.background,
+          sprites: spriteData
+        };
+      });
+      const playerBoxes = document.querySelectorAll('.player-box');
+      const players = [];
+      playerBoxes.forEach((box, i) => {
+        const boxId = box.id.replace('box-', '');
+        const nm = document.getElementById(`${boxId}-name`).value;
+        const hp = parseInt(document.getElementById(`${boxId}-hp`).value, 10);
+        const gold = parseInt(document.getElementById(`${boxId}-gold`).value, 10);
+        const inv = getPlayerInventoryArray(boxId);
+        players.push({
+          name: nm,
+          hp, gold,
+          inventory: [...inv]
+        });
+      });
+      return {
+        maps: savedMaps,
+        currentMap,
+        backgrounds,
+        spriteData,
+        players,
+        playerCount
+      };
+    }
+    function restoreAllData(all) {
+      backgrounds = all.backgrounds || backgrounds;
+      spriteData = all.spriteData || spriteData;
+      currentMap = all.currentMap || 0;
+      playerCount = all.playerCount || 0;
+      maps = all.maps.map(m => {
+        const domSprites = m.sprites.map(sd => {
+          const sp = document.createElement('div');
+          sp.className = 'sprite';
+          sp.style.left = sd.x + 'px';
+          sp.style.top = sd.y + 'px';
+          let content;
+          if (sd.icon.startsWith('data:image')) {
+            content = document.createElement('img');
+            content.src = sd.icon;
+            content.className = 'sprite-emoji';
+            content.style.maxWidth = '96px';
+            content.style.maxHeight = '96px';
+          } else {
+            content = document.createElement('div');
+            content.className = 'sprite-emoji';
+            content.textContent = sd.icon;
+          }
+          content.style.transform = `scale(${sd.scale || 1})`;
+          const lbl = document.createElement('div');
+          lbl.className = 'sprite-label';
+          lbl.textContent = sd.label || 'Item';
+          sp.appendChild(content);
+          sp.appendChild(lbl);
+          enableDragging(sp);
+          return sp;
+        });
+        return {
+          name: m.name || 'Unnamed Map',
+          background: m.background || 'linear-gradient(to bottom, #111, #000)',
+          sprites: domSprites
+        };
+      });
+      const statDiv = document.getElementById('player-stats');
+      statDiv.innerHTML = '';
+      window.players = {};
+      if (all.players) {
+        all.players.forEach((pdata, i) => {
+          const pid = `player${i}`;
+          playerCount = Math.max(playerCount, i + 1);
+          const colors = ['🔴', '🔵', '🟢', '🟣', '🟠', '🟡'];
+          const c = colors[i % colors.length];
+          let bgColor = '#111';
+          switch (c) {
+            case '🔴': bgColor = '#550000'; break;
+            case '🔵': bgColor = '#001144'; break;
+            case '🟢': bgColor = '#003300'; break;
+            case '🟣': bgColor = '#210033'; break;
+            case '🟠': bgColor = '#442200'; break;
+            case '🟡': bgColor = '#444400'; break;
+          }
+          window.players[pid] = {
+            name: pdata.name,
+            hp: pdata.hp,
+            gold: pdata.gold,
+            inventory: pdata.inventory || []
+          };
+          const div = document.createElement('div');
+          div.className = 'player-box';
+          div.id = `box-${pid}`;
+          div.style.backgroundColor = bgColor;
+          div.innerHTML = `
+            <input placeholder="Name" id="${pid}-name" value="${pdata.name}"><br>
+            ❤️ <input type="number" id="${pid}-hp" value="${pdata.hp}"> HP<br>
+            💰 <input type="number" id="${pid}-gold" value="${pdata.gold}"> Gold<br>
+            <button onclick="spawnPawn('${pid}','${c}')">➕ Pawn</button>
+            <div class="player-inventory" id="${pid}-inventory"></div>
+          `;
+          statDiv.appendChild(div);
+          renderPlayerInventory(pid);
+        });
+      }
+      createBackgroundPicker();
+      populateSprites();
+      updateTabs();
+      switchMap(currentMap);
+    }
+    function saveGame() {
+      const all = gatherAllData();
+      const json = JSON.stringify(all, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'map_game_save.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    function loadGame(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          restoreAllData(data);
+        } catch (err) {
+          showMessage('Load Error', 'Failed to parse file. Make sure it’s valid JSON.');
+          console.error(err);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /****************************************************************
+     * WELCOME SCREEN HANDLING
+     ****************************************************************/
+    function fadeOutWelcomeScreen() {
+      var ws = document.getElementById('welcome-screen');
+      var container = ws.querySelector('.welcome-container');
+      ws.classList.add('exit-screen');
+      container.classList.add('exit-box');
+      ws.addEventListener('animationend', function() {
+        ws.style.display = 'none';
+      });
+    }
+    document.getElementById('new-adventure-btn').addEventListener('click', function() {
+      fadeOutWelcomeScreen();
+    });
+    document.getElementById('load-adventure-btn').addEventListener('click', function() {
+      document.getElementById('welcome-load-file').click();
+    });
+    document.getElementById('welcome-load-file').addEventListener('change', function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = JSON.parse(evt.target.result);
+          restoreAllData(data);
+        } catch (err) {
+          showMessage('Load Error', 'Failed to parse file. Make sure it’s valid JSON.');
+          console.error(err);
+        }
+        fadeOutWelcomeScreen();
+      };
+      reader.readAsText(file);
+    });
+
+    /****************************************************************
+     * INIT
+     ****************************************************************/
+    function init() {
+      createBackgroundPicker();
+      populateSprites();
+      refreshShop();
+      updateTabs();
+      switchMap(0);
+      document.getElementById('help-text').innerHTML = rawHelpText;
+    }
+    init();
+  </script>
+</body>
+</html>
